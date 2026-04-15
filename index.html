@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Velotype Trainer</title>
+</head>
+
+<body style="font-family:sans-serif;padding:40px">
+
+<h2>Velotype Oefentrainer</h2>
+
+<label>Grepen (max 3):</label>
+<input id="grips" placeholder="pr, st, kl">
+<br><br>
+
+<label>Minuten:</label>
+<input id="minutes" type="number" value="1">
+<br><br>
+
+<label>Beginsnelheid:</label>
+<input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="0.9">
+<br><br>
+
+<label>
+<input type="checkbox" id="readAlong">
+ Meelezen
+</label>
+
+<br><br>
+
+<button onclick="start()">Start</button>
+<button onclick="stop()">Stop</button>
+
+<br><br>
+
+<div id="liveRateDiv" style="display:none">
+<label>Tempo tijdens luisteren:</label>
+<input id="liveRate" type="range" min="0.6" max="1.3" step="0.05" value="0.9">
+</div>
+
+<div id="text"></div>
+
+<script>
+
+let sentences=[]
+let index=0
+let running=false
+
+const dutchWords=[
+"spreken","structuur","station","studie","sterk","stroom",
+"praktijk","proces","probleem","programma","product",
+"klimaat","klant","kleur","klagen","klappen",
+"instellen","instroom","bestaan","versturen","verklaring",
+"conclusie","positie","registratie","publicatie"
+]
+
+function parseGrips(){
+return document.getElementById("grips").value
+.split(",")
+.map(g=>g.trim())
+.slice(0,3)
+}
+
+function wordsForGrip(g){
+return dutchWords.filter(w=>w.includes(g))
+}
+
+function random(arr){
+return arr[Math.floor(Math.random()*arr.length)]
+}
+
+function makeSentence(grips){
+
+let words=[]
+
+grips.forEach(g=>{
+const arr=wordsForGrip(g)
+if(arr.length) words.push(random(arr))
+})
+
+while(words.length<3){
+words.push(random(dutchWords))
+}
+
+return `Tijdens een rustige wandeling bleef de ${words[0]} zichtbaar naast de ${words[1]} terwijl de ${words[2]} langzaam veranderde.`
+}
+
+function generate(minutes){
+
+let target=minutes*140
+let count=0
+let s=[]
+
+while(count<target){
+
+let zin=makeSentence(parseGrips())
+s.push(zin)
+count+=zin.split(" ").length
+
+}
+
+return s
+}
+
+function speakNext(){
+
+if(index>=sentences.length){
+running=false
+return
+}
+
+document.getElementById("text").innerHTML=
+sentences.map((s,i)=>i===index?`<b>${s}</b>`:s).join("<br><br>")
+
+let u=new SpeechSynthesisUtterance(sentences[index])
+u.lang="nl-NL"
+u.rate=document.getElementById("liveRate").value
+
+u.onend=()=>{
+index++
+speakNext()
+}
+
+speechSynthesis.speak(u)
+
+}
+
+function start(){
+
+sentences=generate(
+parseInt(document.getElementById("minutes").value)
+)
+
+index=0
+running=true
+
+document.getElementById("liveRateDiv").style.display="block"
+
+speakNext()
+}
+
+function stop(){
+speechSynthesis.cancel()
+running=false
+}
+
+document.getElementById("liveRate").oninput=()=>{
+if(running){
+speechSynthesis.cancel()
+speakNext()
+}
+}
+
+</script>
+
+</body>
+</html>
